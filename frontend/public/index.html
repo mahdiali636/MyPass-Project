@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyPass - Password Manager</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: Arial, sans-serif; background: #f0f2f5; padding: 20px; }
+        .container { max-width: 500px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .tab { display: none; }
+        .active { display: block; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #333; }
+        input, select, button, textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; }
+        button { background: #007acc; color: white; border: none; cursor: pointer; margin-top: 5px; }
+        button:hover { background: #005a9e; }
+        button.secondary { background: #6c757d; }
+        button.success { background: #28a745; }
+        button.danger { background: #dc3545; }
+        .password-strength { font-size: 12px; margin-top: 5px; }
+        .weak { color: #dc3545; }
+        .strong { color: #28a745; }
+        .vault-item { background: #f8f9fa; padding: 15px; margin: 10px 0; border-radius: 5px; border-left: 4px solid #007acc; }
+        .masked { color: #666; letter-spacing: 2px; }
+        .copy-btn { width: auto; padding: 5px 10px; font-size: 12px; margin: 2px; }
+        .security-questions { margin: 15px 0; }
+        .question { margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Login Tab -->
+        <div id="loginTab" class="tab active">
+            <h2>🔐 Login to MyPass</h2>
+            <div class="form-group">
+                <label>Email:</label>
+                <input type="email" id="loginEmail" placeholder="your@email.com">
+            </div>
+            <div class="form-group">
+                <label>Master Password:</label>
+                <input type="password" id="loginPassword" placeholder="Enter master password">
+            </div>
+            <button onclick="login()">Login</button>
+            <button class="secondary" onclick="showTab('registerTab')">Create Account</button>
+        </div>
+
+        <!-- Register Tab -->
+        <div id="registerTab" class="tab">
+            <h2>📝 Create MyPass Account</h2>
+            <div class="form-group">
+                <label>Email:</label>
+                <input type="email" id="regEmail" placeholder="your@email.com">
+            </div>
+            <div class="form-group">
+                <label>Master Password:</label>
+                <input type="password" id="regPassword" placeholder="Create strong password" oninput="checkPasswordStrength()">
+                <div id="passwordStrength" class="password-strength"></div>
+            </div>
+            <button onclick="generatePassword()">🎲 Generate Strong Password</button>
+            
+            <div class="security-questions">
+                <h3>Security Questions</h3>
+                <div class="question">
+                    <label>What's your mother's maiden name?</label>
+                    <input type="text" id="q1" placeholder="Answer">
+                </div>
+                <div class="question">
+                    <label>What was your first pet's name?</label>
+                    <input type="text" id="q2" placeholder="Answer">
+                </div>
+                <div class="question">
+                    <label>What city were you born in?</label>
+                    <input type="text" id="q3" placeholder="Answer">
+                </div>
+            </div>
+            
+            <button class="success" onclick="register()">Create Account</button>
+            <button class="secondary" onclick="showTab('loginTab')">Back to Login</button>
+        </div>
+
+        <!-- Vault Tab -->
+        <div id="vaultTab" class="tab">
+            <h2>🗂️ My Password Vault</h2>
+            <div style="margin: 15px 0;">
+                <button onclick="showTab('addItemTab')">➕ Add Item</button>
+                <button class="secondary" onclick="logout()">🚪 Logout</button>
+            </div>
+            <div id="vaultItems"></div>
+        </div>
+
+        <!-- Add Item Tab -->
+        <div id="addItemTab" class="tab">
+            <h2>Add New Item</h2>
+            <div class="form-group">
+                <label>Item Type:</label>
+                <select id="itemType" onchange="showItemFields()">
+                    <option value="login">🔐 Login</option>
+                    <option value="creditCard">💳 Credit Card</option>
+                    <option value="identity">🆔 Identity</option>
+                    <option value="secureNote">📝 Secure Note</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Name:</label>
+                <input type="text" id="itemName" placeholder="Item name">
+            </div>
+            
+            <!-- Login Fields -->
+            <div id="loginFields" class="item-fields">
+                <div class="form-group">
+                    <label>Username:</label>
+                    <input type="text" id="loginUsername" placeholder="Username">
+                </div>
+                <div class="form-group">
+                    <label>Password:</label>
+                    <input type="password" id="loginPasswordField" placeholder="Password">
+                    <button onclick="generatePasswordForField('loginPasswordField')">Generate</button>
+                </div>
+                <div class="form-group">
+                    <label>URL:</label>
+                    <input type="url" id="loginUrl" placeholder="https://">
+                </div>
+            </div>
+            
+            <!-- Credit Card Fields -->
+            <div id="creditCardFields" class="item-fields" style="display:none">
+                <div class="form-group">
+                    <label>Card Number:</label>
+                    <input type="text" id="cardNumber" placeholder="1234 5678 9012 3456">
+                </div>
+                <div class="form-group">
+                    <label>Expiry Date:</label>
+                    <input type="text" id="cardExpiry" placeholder="MM/YY">
+                </div>
+                <div class="form-group">
+                    <label>CVV:</label>
+                    <input type="text" id="cardCvv" placeholder="123">
+                </div>
+                <div class="form-group">
+                    <label>Cardholder Name:</label>
+                    <input type="text" id="cardName" placeholder="John Doe">
+                </div>
+            </div>
+            
+            <button class="success" onclick="saveItem()">Save Item</button>
+            <button class="secondary" onclick="showTab('vaultTab')">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        let sessionId = localStorage.getItem('sessionId');
+        let clipboardTimeout;
+
+        // Tab Management
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.style.display = 'none');
+            document.getElementById(tabName).style.display = 'block';
+            if (tabName === 'vaultTab') loadVaultItems();
+        }
+
+        // Password Strength Checker
+        function checkPasswordStrength() {
+            const password = document.getElementById('regPassword').value;
+            const strengthDiv = document.getElementById('passwordStrength');
+            
+            const weaknesses = [];
+            if (password.length < 8) weaknesses.push('at least 8 characters');
+            if (!/[a-z]/.test(password)) weaknesses.push('lowercase letters');
+            if (!/[A-Z]/.test(password)) weaknesses.push('uppercase letters');
+            if (!/[0-9]/.test(password)) weaknesses.push('numbers');
+            if (!/[^a-zA-Z0-9]/.test(password)) weaknesses.push('symbols');
+            
+            if (weaknesses.length > 0) {
+                strengthDiv.innerHTML = `Weak password! Needs: ${weaknesses.join(', ')}`;
+                strengthDiv.className = 'password-strength weak';
+            } else {
+                strengthDiv.innerHTML = 'Strong password! ✓';
+                strengthDiv.className = 'password-strength strong';
+            }
+        }
+
+        // Password Generator
+        async function generatePassword() {
+            try {
+                const response = await fetch('http://localhost:3000/api/generate-password', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({length: 16, uppercase: true, lowercase: true, numbers: true, symbols: true})
+                });
+                const data = await response.json();
+                document.getElementById('regPassword').value = data.password;
+                checkPasswordStrength();
+            } catch (error) {
+                alert('Error generating password');
+            }
+        }
+
+        async function generatePasswordForField(fieldId) {
+            try {
+                const response = await fetch('http://localhost:3000/api/generate-password', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({length: 12, uppercase: true, lowercase: true, numbers: true, symbols: true})
+                });
+                const data = await response.json();
+                document.getElementById(fieldId).value = data.password;
+            } catch (error) {
+                alert('Error generating password');
+            }
+        }
+
+        // Registration
+        async function register() {
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            const securityQuestions = [
+                {question: "What's your mother's maiden name?", answer: document.getElementById('q1').value},
+                {question: "What was your first pet's name?", answer: document.getElementById('q2').value},
+                {question: "What city were you born in?", answer: document.getElementById('q3').value}
+            ];
+
+            if (!email || !password || securityQuestions.some(q => !q.answer)) {
+                alert('Please fill all fields');
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:3000/api/register', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({email, masterPassword: password, securityQuestions})
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    alert('Account created! Please login.');
+                    showTab('loginTab');
+                } else {
+                    alert('Registration failed: ' + data.error);
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Login
+        async function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            try {
+                const response = await fetch('http://localhost:3000/api/login', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({email, password})
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    sessionId = data.sessionId;
+                    localStorage.setItem('sessionId', sessionId);
+                    showTab('vaultTab');
+                } else {
+                    alert('Login failed: ' + data.error);
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Vault Management
+        async function loadVaultItems() {
+            if (!sessionId) return;
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/vault/items', {
+                    headers: {'Authorization': sessionId}
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    displayVaultItems(data.items);
+                }
+            } catch (error) {
+                console.error('Failed to load items');
+            }
+        }
+
+        function displayVaultItems(items) {
+            const container = document.getElementById('vaultItems');
+            container.innerHTML = '<h3>Your Items:</h3>';
+            
+            if (items.length === 0) {
+                container.innerHTML += '<p>No items yet. Add your first item!</p>';
+                return;
+            }
+            
+            items.forEach(item => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'vault-item';
+                itemDiv.innerHTML = generateItemHTML(item);
+                container.appendChild(itemDiv);
+            });
+        }
+
+        function generateItemHTML(item) {
+            const data = item.data;
+            let html = `<strong>${item.name}</strong> (${item.type}) `;
+            html += `<button class="copy-btn danger" onclick="deleteItem(${item.id})">🗑️</button><br>`;
+            
+            if (item.type === 'login') {
+                html += `Username: <span class="masked" id="user-${item.id}">••••••••</span> `;
+                html += `<button class="copy-btn" onclick="toggleMask('user-${item.id}', '${data.username}')">👁️</button> `;
+                html += `<button class="copy-btn" onclick="copyToClipboard('${data.username}')">📋</button><br>`;
+                html += `Password: <span class="masked" id="pass-${item.id}">••••••••</span> `;
+                html += `<button class="copy-btn" onclick="toggleMask('pass-${item.id}', '${data.password}')">👁️</button> `;
+                html += `<button class="copy-btn" onclick="copyToClipboard('${data.password}')">📋</button><br>`;
+                html += `URL: ${data.url || 'N/A'}`;
+            } else if (item.type === 'creditCard') {
+                html += `Number: <span class="masked" id="card-${item.id}">•••• •••• •••• ${data.number.slice(-4)}</span> `;
+                html += `<button class="copy-btn" onclick="toggleMask('card-${item.id}', '${data.number}')">👁️</button> `;
+                html += `<button class="copy-btn" onclick="copyToClipboard('${data.number}')">📋</button><br>`;
+                html += `CVV: <span class="masked" id="cvv-${item.id}">•••</span> `;
+                html += `<button class="copy-btn" onclick="toggleMask('cvv-${item.id}', '${data.cvv}')">👁️</button> `;
+                html += `<button class="copy-btn" onclick="copyToClipboard('${data.cvv}')">📋</button><br>`;
+                html += `Expires: ${data.expiry} | ${data.name}`;
+            }
+            
+            return html;
+        }
+
+        // Item Field Management
+        function showItemFields() {
+            document.querySelectorAll('.item-fields').forEach(field => field.style.display = 'none');
+            const type = document.getElementById('itemType').value;
+            document.getElementById(type + 'Fields').style.display = 'block';
+        }
+
+        async function saveItem() {
+            const type = document.getElementById('itemType').value;
+            const name = document.getElementById('itemName').value;
+            let data = {};
+
+            if (type === 'login') {
+                data = {
+                    username: document.getElementById('loginUsername').value,
+                    password: document.getElementById('loginPasswordField').value,
+                    url: document.getElementById('loginUrl').value
+                };
+            } else if (type === 'creditCard') {
+                data = {
+                    number: document.getElementById('cardNumber').value,
+                    expiry: document.getElementById('cardExpiry').value,
+                    cvv: document.getElementById('cardCvv').value,
+                    name: document.getElementById('cardName').value
+                };
+            }
+
+            try {
+                const response = await fetch('http://localhost:3000/api/vault/items', {
+                    method: 'POST', headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': sessionId
+                    },
+                    body: JSON.stringify({type, name, data})
+                });
+                
+                if (response.ok) {
+                    showTab('vaultTab');
+                    clearItemForm();
+                } else {
+                    alert('Failed to save item');
+                }
+            } catch (error) {
+                alert('Error saving item');
+            }
+        }
+
+        function clearItemForm() {
+            document.getElementById('itemName').value = '';
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPasswordField').value = '';
+            document.getElementById('loginUrl').value = '';
+            document.getElementById('cardNumber').value = '';
+            document.getElementById('cardExpiry').value = '';
+            document.getElementById('cardCvv').value = '';
+            document.getElementById('cardName').value = '';
+        }
+
+        async function deleteItem(itemId) {
+            if (!confirm('Delete this item?')) return;
+            
+            try {
+                const response = await fetch(`http://localhost:3000/api/vault/items/${itemId}`, {
+                    method: 'DELETE', headers: {'Authorization': sessionId}
+                });
+                
+                if (response.ok) {
+                    loadVaultItems();
+                }
+            } catch (error) {
+                alert('Error deleting item');
+            }
+        }
+
+        // Data Masking
+        function toggleMask(elementId, realValue) {
+            const element = document.getElementById(elementId);
+            if (element.classList.contains('masked')) {
+                element.textContent = realValue;
+                element.classList.remove('masked');
+            } else {
+                element.textContent = '•'.repeat(realValue.length);
+                element.classList.add('masked');
+            }
+        }
+
+        // Clipboard Management
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Copied to clipboard! Will clear in 1 minute.');
+                if (clipboardTimeout) clearTimeout(clipboardTimeout);
+                clipboardTimeout = setTimeout(() => {
+                    navigator.clipboard.writeText('').then(() => {
+                        console.log('Clipboard cleared');
+                    });
+                }, 60000); // 1 minute
+            });
+        }
+
+        // Logout
+        async function logout() {
+            if (sessionId) {
+                await fetch('http://localhost:3000/api/logout', {
+                    method: 'POST', headers: {'Authorization': sessionId}
+                });
+            }
+            sessionId = null;
+            localStorage.removeItem('sessionId');
+            showTab('loginTab');
+        }
+
+        // Auto-logout on inactivity
+        let inactivityTimer;
+        function resetInactivityTimer() {
+            clearTimeout(inactivityTimer);
+            inactivityTimer = setTimeout(() => {
+                if (sessionId) {
+                    alert('Auto-logout due to inactivity');
+                    logout();
+                }
+            }, 300000); // 5 minutes
+        }
+
+        document.addEventListener('mousemove', resetInactivityTimer);
+        document.addEventListener('keypress', resetInactivityTimer);
+
+        // Check if already logged in
+        if (sessionId) showTab('vaultTab');
+    </script>
+</body>
+</html>
